@@ -2,7 +2,7 @@
 
 Your job is to create a user interface to help a pseudo-novelist generate a book using LLMs. The back-end is already written; your job is to make the frontend. Make a great UI.
 
-The first step is that the user must come up with a title.
+The first step is that the user must come up with a title and a genre.
 
 From the title, the server can generate a _synopsis_. The synopsis contains a blurb, some themes, a list of characters, and a list of chapters (each of which has its own blurb.)
 

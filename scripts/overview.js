@@ -6,13 +6,14 @@ const synopsisPath = path.join(outDir, 'synopsis.json');
 
 if (!fs.existsSync(synopsisPath)) {
   console.error('❌ No synopsis found at out/synopsis.json');
-  console.error('   Run: npm run synopsis "<title>" first');
+  console.error('   Run: npm run synopsis "<genre>" "<title>" first');
   process.exit(1);
 }
 
 const synopsis = JSON.parse(fs.readFileSync(synopsisPath, 'utf-8'));
 
-console.log('\n📚', synopsis.title);
+console.log(`\n📚 ${synopsis.title}`);
+console.log(`🎭 Genre: ${synopsis.genre || 'unspecified'}`);
 console.log('─'.repeat(50));
 
 const tableData = synopsis.chapterSummaries.map((chapter, index) => {

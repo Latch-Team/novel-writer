@@ -17,6 +17,22 @@ npm run dev
 
 The server runs on port 3000 by default (configurable via `PORT` environment variable).
 
+## Test Scripts
+
+Convenient scripts are provided for testing the API:
+
+```bash
+# Generate a synopsis (saves to out/synopsis.json)
+npm run synopsis "gothic horror" "The House on Hollow Hill"
+
+# View chapter overview and generation status
+npm run overview
+
+# Generate a specific chapter (1-indexed, saves to out/<n>.json)
+npm run chapter 1
+npm run chapter 2
+```
+
 ## API Endpoints
 
 All endpoints are namespaced under `/api/v1`.
@@ -38,12 +54,14 @@ POST /api/v1/synopsis/create
 Content-Type: application/json
 
 {
-  "title": "The Last Algorithm"
+  "genre": "gothic horror",
+  "title": "The House on Hollow Hill"
 }
 ```
 
 **Streams** a synopsis object containing:
 - `title` - The novel title
+- `genre` - The novel's genre
 - `blurb` - A short description of the novel
 - `themes` - Array of thematic elements
 - `characters` - Array of character objects with `name` and `description`
@@ -63,7 +81,7 @@ Content-Type: application/json
 }
 ```
 
-**Streams** the full text of the specified chapter.
+**Streams** the full text of the specified chapter, written in the genre specified in the synopsis.
 
 ## Streaming Format
 
@@ -86,7 +104,10 @@ data: {"done": true}
 const response = await fetch('http://localhost:3000/api/v1/synopsis/create', {
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({ title: 'My Novel' })
+  body: JSON.stringify({ 
+    genre: 'cozy mystery',
+    title: 'Murder at the Marmalade Festival' 
+  })
 });
 
 const reader = response.body.getReader();
@@ -125,3 +146,9 @@ const chapterResponse = await fetch('http://localhost:3000/api/v1/chapter/create
 // Process stream similarly...
 ```
 
+## Environment Variables
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `PORT` | Server port | `3000` |
+| `OPENAI_API_KEY` | OpenAI API key | Required |

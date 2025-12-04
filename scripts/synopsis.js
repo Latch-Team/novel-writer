@@ -1,20 +1,22 @@
 import fs from 'fs';
 import path from 'path';
 
-const title = process.argv[2];
+const genre = process.argv[2];
+const title = process.argv[3];
 
-if (!title) {
-  console.error('Usage: node scripts/synopsis.js <title>');
+if (!genre || !title) {
+  console.error('Usage: node scripts/synopsis.js <genre> <title>');
+  console.error('Example: node scripts/synopsis.js "gothic horror" "The House on Hollow Hill"');
   process.exit(1);
 }
 
 const BASE_URL = process.env.API_URL || 'http://localhost:3000';
 
-async function createSynopsis(title) {
+async function createSynopsis(genre, title) {
   const response = await fetch(`${BASE_URL}/api/v1/synopsis/create`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ title })
+    body: JSON.stringify({ genre, title })
   });
 
   if (!response.ok) {
@@ -25,7 +27,7 @@ async function createSynopsis(title) {
   const decoder = new TextDecoder();
   let synopsisJson = '';
 
-  console.log('\n📖 Generating synopsis for:', title);
+  console.log(`\n📖 Generating ${genre} synopsis for: ${title}`);
   console.log('─'.repeat(50));
 
   while (true) {
@@ -64,8 +66,7 @@ async function createSynopsis(title) {
   return JSON.parse(synopsisJson);
 }
 
-createSynopsis(title).catch(err => {
+createSynopsis(genre, title).catch(err => {
   console.error('Error:', err.message);
   process.exit(1);
 });
-
