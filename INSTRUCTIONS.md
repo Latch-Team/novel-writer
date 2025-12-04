@@ -19,7 +19,9 @@ For bonus points, they should be able to export their full manuscript.
 There are only two API endpoints - `/api/v1/synopsis` and `/api/v1/chapter`. Use the following scripts to test them:
 
 `npm run synopsis "book title"`
+
 `npm run overview`
+
 `npm run chapter <chapter number>`
 
 These scripts save their output to `/out`. Delete the directory to reset.
