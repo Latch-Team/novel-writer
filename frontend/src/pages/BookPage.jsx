@@ -101,12 +101,8 @@ export default function BookPage() {
   }, [selectedChapter, isGenerating, chapter?.status])
 
   useEffect(() => {
-    if (isGenerating && chapter?.content) {
-      const genPages = paginateText(chapter.content)
-      setCurrentPage(genPages.length - 1)
-      if (editorRef.current) {
-        editorRef.current.scrollTop = editorRef.current.scrollHeight
-      }
+    if (isGenerating && editorRef.current) {
+      editorRef.current.scrollTop = editorRef.current.scrollHeight
     }
   }, [chapter?.content, isGenerating])
 
