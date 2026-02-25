@@ -14,9 +14,8 @@ const openai = new OpenAI({
  */
 export async function* llmQuery(prompt, options = {}) {
   const { 
-    model = 'gpt-5', 
+    model = 'gpt-5-nano', 
   } = options;
-  console.log(prompt)
 
   const stream = await openai.chat.completions.create({
     model,

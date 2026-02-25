@@ -72,7 +72,7 @@ Write the chapter now:`;
 // POST /api/v1/chapter/create
 // Streams a chapter based on the provided synopsis and chapter index
 router.post('/create', async (req, res) => {
-  const { synopsis, chapterIndex } = req.body;
+  const { synopsis, chapterIndex, model } = req.body;
 
   if (!synopsis) {
     return res.status(400).json({ error: 'Synopsis is required' });
@@ -100,7 +100,7 @@ router.post('/create', async (req, res) => {
   try {
     const prompt = buildChapterPrompt(synopsis, chapterIndex);
     
-    for await (const chunk of llmQuery(prompt)) {
+    for await (const chunk of llmQuery(prompt, { model })) {
       res.write(`data: ${JSON.stringify({ chunk })}\n\n`);
     }
 

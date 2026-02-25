@@ -1,20 +1,15 @@
 {
   "name": "novel-writer",
   "version": "1.0.0",
-  "description": "Express.js server for creating novels via LLM",
-  "type": "module",
-  "main": "src/index.js",
+  "private": true,
+  "description": "Novel Writer monorepo — backend API and frontend UI for creating novels via LLM",
   "scripts": {
-    "start": "node src/index.js",
-    "dev": "node --watch src/index.js",
-    "synopsis": "node scripts/synopsis.js",
-    "overview": "node scripts/overview.js",
-    "chapter": "node scripts/chapter.js"
-  },
-  "dependencies": {
-    "dotenv": "^16.3.1",
-    "express": "^4.18.2",
-    "openai": "^4.20.1"
+    "dev:backend": "pnpm --filter @novel-writer/backend dev",
+    "dev:frontend": "pnpm --filter @novel-writer/frontend dev",
+    "dev": "pnpm -r --parallel run dev",
+    "start:backend": "pnpm --filter @novel-writer/backend start",
+    "start:frontend": "pnpm --filter @novel-writer/frontend start",
+    "build:frontend": "pnpm --filter @novel-writer/frontend build"
   },
   "engines": {
     "node": ">=18.0.0"

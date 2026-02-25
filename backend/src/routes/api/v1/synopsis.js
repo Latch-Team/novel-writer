@@ -46,7 +46,7 @@ Respond with ONLY the JSON object, starting with { and ending with }`;
 // POST /api/v1/synopsis/create
 // Streams a synopsis based on the provided genre and title
 router.post('/create', async (req, res) => {
-  const { genre, title } = req.body;
+  const { genre, title, model } = req.body;
 
   if (!genre) {
     return res.status(400).json({ error: 'Genre is required' });
@@ -64,7 +64,7 @@ router.post('/create', async (req, res) => {
   try {
     const prompt = buildSynopsisPrompt(genre, title);
     
-    for await (const chunk of llmQuery(prompt)) {
+    for await (const chunk of llmQuery(prompt, { model })) {
       res.write(`data: ${JSON.stringify({ chunk })}\n\n`);
     }
 
