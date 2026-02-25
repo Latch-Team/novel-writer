@@ -2,7 +2,7 @@ import { useNavigate } from 'react-router-dom'
 import { useDispatch } from 'react-redux'
 import { removeBook } from '../store/booksSlice'
 
-export default function BookCard({ book, onSettings }) {
+export default function BookCard({ book, onSettings, onExport }) {
   const navigate = useNavigate()
   const dispatch = useDispatch()
 
@@ -38,7 +38,13 @@ export default function BookCard({ book, onSettings }) {
           className="btn-secondary"
           onClick={(e) => { e.stopPropagation(); onSettings() }}
         >
-          Book Settings
+          Settings
+        </button>
+        <button
+          className="btn-secondary"
+          onClick={(e) => { e.stopPropagation(); onExport() }}
+        >
+          Export
         </button>
       </div>
     </div>

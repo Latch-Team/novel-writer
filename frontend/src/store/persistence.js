@@ -38,6 +38,17 @@ export async function saveModelToDB(model) {
   await db.put(META_STORE, model, 'model')
 }
 
+export async function loadLoggingSessionsFromDB() {
+  const db = await getDB()
+  const sessions = await db.get(META_STORE, 'loggingSessions')
+  return sessions ?? []
+}
+
+export async function saveLoggingSessionsToDB(sessions) {
+  const db = await getDB()
+  await db.put(META_STORE, sessions, 'loggingSessions')
+}
+
 export async function saveBookToDB(book) {
   const db = await getDB()
   await db.put(BOOKS_STORE, book)
@@ -87,6 +98,10 @@ export function createPersistenceSubscriber(store) {
 
     if (curr.settings.model !== prev.settings.model) {
       saveModelToDB(curr.settings.model)
+    }
+
+    if (curr.logging !== prev.logging) {
+      saveLoggingSessionsToDB(curr.logging.sessions)
     }
 
     prev = curr

@@ -225,6 +225,14 @@ const booksSlice = createSlice({
       }
       book.updatedAt = new Date().toISOString()
     },
+
+    importBook(state, action) {
+      const { id, ...data } = action.payload
+      const book = state.entities[id]
+      if (!book) return
+      Object.assign(book, data)
+      book.updatedAt = new Date().toISOString()
+    },
   },
 })
 
@@ -251,6 +259,7 @@ export const {
   chapterGenerationFailed,
   setLastViewedChapter,
   updateChapterContent,
+  importBook,
 } = booksSlice.actions
 
 export const {
