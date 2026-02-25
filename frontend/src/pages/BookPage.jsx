@@ -9,6 +9,7 @@ import {
 } from '../store/booksSlice'
 import { generateChapter, stopChapterGeneration } from '../api/bookApi'
 import ModelSelector from '../components/ModelSelector'
+import SynopsisModal from '../components/SynopsisModal'
 
 function StatusIcon({ status }) {
   if (status === 'complete') return <span className="ch-status complete">&#10003;</span>
@@ -46,6 +47,7 @@ export default function BookPage() {
   const [sidebarWidth, setSidebarWidth] = useState(280)
   const [editingBlurbIndex, setEditingBlurbIndex] = useState(null)
   const [blurbDraft, setBlurbDraft] = useState('')
+  const [showSynopsis, setShowSynopsis] = useState(false)
   const editorRef = useRef(null)
   const blurbRef = useRef(null)
   const dragging = useRef(false)
@@ -230,8 +232,13 @@ export default function BookPage() {
           &larr; Dashboard
         </button>
         <h2>{book.title}</h2>
+        <button className="btn-secondary" onClick={() => setShowSynopsis(true)}>Synopsis</button>
         <ModelSelector />
       </div>
+
+      {showSynopsis && (
+        <SynopsisModal bookId={bookId} onClose={() => setShowSynopsis(false)} />
+      )}
 
       <div className="book-layout">
         {book.synopsis ? (

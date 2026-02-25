@@ -3,7 +3,7 @@ import { llmQuery } from '../../../util/llm.js';
 
 const router = Router();
 
-function buildChapterPrompt(synopsis, chapterIndex) {
+function buildChapterPrompt(synopsis, chapterIndex, authorNotes) {
   const chapter = synopsis.chapterSummaries[chapterIndex];
   const totalChapters = synopsis.chapterSummaries.length;
   const chapterNum = chapterIndex + 1;
@@ -44,7 +44,10 @@ ${synopsis.themes.map(t => `- ${t}`).join('\n')}
 CHARACTERS:
 ${characterDescriptions}
 
-${previousChapters ? `PREVIOUS CHAPTERS (for context and continuity):
+${authorNotes ? `AUTHOR'S NOTES (follow these instructions carefully):
+${authorNotes}
+
+` : ''}${previousChapters ? `PREVIOUS CHAPTERS (for context and continuity):
 ${previousChapters}
 
 ` : ''}CURRENT CHAPTER TO WRITE:
@@ -72,7 +75,7 @@ Write the chapter now:`;
 // POST /api/v1/chapter/create
 // Streams a chapter based on the provided synopsis and chapter index
 router.post('/create', async (req, res) => {
-  const { synopsis, chapterIndex, model } = req.body;
+  const { synopsis, chapterIndex, model, authorNotes } = req.body;
 
   if (!synopsis) {
     return res.status(400).json({ error: 'Synopsis is required' });
@@ -98,7 +101,7 @@ router.post('/create', async (req, res) => {
   res.setHeader('Connection', 'keep-alive');
 
   try {
-    const prompt = buildChapterPrompt(synopsis, chapterIndex);
+    const prompt = buildChapterPrompt(synopsis, chapterIndex, authorNotes);
     
     for await (const chunk of llmQuery(prompt, { model })) {
       res.write(`data: ${JSON.stringify({ chunk })}\n\n`);

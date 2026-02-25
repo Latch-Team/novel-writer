@@ -1,6 +1,6 @@
 import { useSelector, useDispatch } from 'react-redux'
 import { useNavigate } from 'react-router-dom'
-import { selectBookById, updateSynopsis, setLastViewedChapter } from '../store/booksSlice'
+import { selectBookById, updateSynopsis, updateAuthorNotes, setLastViewedChapter } from '../store/booksSlice'
 import { generateSynopsis } from '../api/bookApi'
 import Modal from './Modal'
 
@@ -112,6 +112,16 @@ export default function SynopsisModal({ bookId, onClose }) {
       </section>
 
       <section>
+        <div className="section-label">Author&rsquo;s Notes</div>
+        <textarea
+          className="author-notes-textarea"
+          value={book.authorNotes || ''}
+          placeholder="Add notes about voice, style, perspective, audience, etc. These will guide chapter generation."
+          onChange={(e) => dispatch(updateAuthorNotes({ bookId, authorNotes: e.target.value }))}
+        />
+      </section>
+
+      <section>
         <div className="section-label">Themes</div>
         <div className="themes-list">
           {synopsis.themes.map((theme, i) => (
@@ -151,7 +161,7 @@ export default function SynopsisModal({ bookId, onClose }) {
                 value={char.description}
                 placeholder="Description"
                 onChange={(e) => updateCharacter(i, 'description', e.target.value)}
-                rows={2}
+                rows={3}
               />
             </div>
           </div>
@@ -177,7 +187,7 @@ export default function SynopsisModal({ bookId, onClose }) {
                 value={ch.blurb}
                 placeholder="Chapter summary"
                 onChange={(e) => updateChapterSummary(i, 'blurb', e.target.value)}
-                rows={2}
+                rows={3}
               />
             </div>
           </div>

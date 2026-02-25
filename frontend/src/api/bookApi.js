@@ -111,7 +111,7 @@ export function generateChapter(bookId, chapterIndex) {
     try {
       await streamSSE(
         '/api/v1/chapter/create',
-        { synopsis: book.synopsis, chapterIndex, model },
+        { synopsis: book.synopsis, chapterIndex, model, authorNotes: book.authorNotes },
         {
           onChunk(chunk) {
             dispatch(chapterChunkReceived({ bookId, chapterIndex, chunk }))

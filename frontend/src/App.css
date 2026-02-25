@@ -273,6 +273,11 @@
   min-height: 160px;
 }
 
+.synopsis-content .author-notes-textarea {
+  min-height: 80px;
+  font-style: italic;
+}
+
 .themes-list {
   display: flex;
   flex-wrap: wrap;
@@ -328,7 +333,12 @@
   align-items: center;
 }
 
-.character-card .char-name,
+.character-card .char-name {
+  font-weight: 600;
+  flex: 1;
+  min-width: 0;
+}
+
 .chapter-summary-card .chap-num {
   font-weight: 600;
   min-width: fit-content;
