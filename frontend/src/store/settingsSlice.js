@@ -3,7 +3,7 @@ import { createSlice } from '@reduxjs/toolkit'
 const settingsSlice = createSlice({
   name: 'settings',
   initialState: {
-    model: 'gpt-5-nano',
+    model: 'gpt-5.2-chat-latest',
     hydrated: false,
   },
   reducers: {
@@ -24,7 +24,7 @@ export const selectModel = (state) => state.settings.model
 export const MODEL_OPTIONS = [
   { value: 'gpt-5-nano', label: 'gpt-5-nano', description: 'Fastest' },
   { value: 'gpt-5-mini', label: 'gpt-5-mini', description: 'Balanced' },
-  { value: 'gpt-5.2', label: 'gpt-5.2', description: 'Smartest' },
+  { value: 'gpt-5.2-chat-latest', label: 'gpt-5.2-chat-latest', description: 'Smartest' },
 ]
 
 export default settingsSlice.reducer

@@ -3,13 +3,13 @@ import { useSelector } from 'react-redux'
 import { selectAllBooks } from '../store/booksSlice'
 import BookCard from '../components/BookCard'
 import NewBookModal from '../components/NewBookModal'
-import SynopsisModal from '../components/SynopsisModal'
+import BookSettingsModal from '../components/BookSettingsModal'
 import ModelSelector from '../components/ModelSelector'
 
 export default function Dashboard() {
   const books = useSelector(selectAllBooks)
   const [showNewBook, setShowNewBook] = useState(false)
-  const [synopsisBookId, setSynopsisBookId] = useState(null)
+  const [settingsBookId, setSettingsBookId] = useState(null)
 
   return (
     <div className="dashboard">
@@ -24,7 +24,7 @@ export default function Dashboard() {
           <BookCard
             key={book.id}
             book={book}
-            onSynopsis={() => setSynopsisBookId(book.id)}
+            onSettings={() => setSettingsBookId(book.id)}
           />
         ))}
 
@@ -42,15 +42,15 @@ export default function Dashboard() {
           onClose={() => setShowNewBook(false)}
           onCreated={(bookId) => {
             setShowNewBook(false)
-            setSynopsisBookId(bookId)
+            setSettingsBookId(bookId)
           }}
         />
       )}
 
-      {synopsisBookId && (
-        <SynopsisModal
-          bookId={synopsisBookId}
-          onClose={() => setSynopsisBookId(null)}
+      {settingsBookId && (
+        <BookSettingsModal
+          bookId={settingsBookId}
+          onClose={() => setSettingsBookId(null)}
         />
       )}
     </div>

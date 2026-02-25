@@ -36,6 +36,7 @@ const booksSlice = createSlice({
             synopsisStatus: 'idle',
             synopsisRaw: '',
             authorNotes: '',
+            reviewPrompt: '',
             chapters: {},
             lastViewedChapter: 0,
             createdAt: now,
@@ -71,6 +72,14 @@ const booksSlice = createSlice({
       const book = state.entities[bookId]
       if (!book) return
       book.authorNotes = authorNotes
+      book.updatedAt = new Date().toISOString()
+    },
+
+    updateReviewPrompt(state, action) {
+      const { bookId, reviewPrompt } = action.payload
+      const book = state.entities[bookId]
+      if (!book) return
+      book.reviewPrompt = reviewPrompt
       book.updatedAt = new Date().toISOString()
     },
 
@@ -188,6 +197,7 @@ export const {
   setActiveBook,
   updateBookMeta,
   updateAuthorNotes,
+  updateReviewPrompt,
   synopsisGenerationStarted,
   synopsisChunkReceived,
   synopsisGenerationCompleted,

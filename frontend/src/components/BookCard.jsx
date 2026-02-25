@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 
-export default function BookCard({ book, onSynopsis }) {
+export default function BookCard({ book, onSettings }) {
   const navigate = useNavigate()
 
   const totalChapters = book.synopsis?.chapterSummaries?.length || 0
@@ -25,9 +25,9 @@ export default function BookCard({ book, onSynopsis }) {
       <div className="card-actions">
         <button
           className="btn-secondary"
-          onClick={(e) => { e.stopPropagation(); onSynopsis() }}
+          onClick={(e) => { e.stopPropagation(); onSettings() }}
         >
-          Synopsis
+          Book Settings
         </button>
       </div>
     </div>

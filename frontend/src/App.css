@@ -594,6 +594,18 @@
   padding: 0.2rem 0.5rem;
 }
 
+/* Sidebar footer */
+.sidebar-footer {
+  margin-top: auto;
+  padding: 0.75rem 1rem;
+  border-top: 1px solid var(--border-light);
+}
+
+.sidebar-review-btn {
+  width: 100%;
+  font-size: 0.85rem;
+}
+
 /* Chapter content area */
 .chapter-main {
   flex: 1;
@@ -648,6 +660,7 @@
   color: var(--text);
   background: var(--bg-card);
   overflow-y: auto;
+  min-height: 0;
 }
 
 .chapter-editor:focus {
@@ -657,6 +670,31 @@
 .chapter-editor.readonly {
   background: var(--bg);
   color: var(--text-secondary);
+}
+
+.page-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 0.5rem 1.5rem;
+  border-top: 1px solid var(--border-light);
+  background: var(--bg-card);
+  flex-shrink: 0;
+}
+
+.page-nav button {
+  min-width: 2.2rem;
+  padding: 0.3rem 0.5rem;
+  font-size: 0.9rem;
+}
+
+.page-info {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  min-width: 12rem;
+  text-align: center;
 }
 
 .chapter-placeholder {
@@ -688,6 +726,55 @@
   padding: 2rem;
   color: var(--text-muted);
   text-align: center;
+}
+
+/* ============================================================
+   REVIEW MODAL
+   ============================================================ */
+
+.review-content {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.review-prompt-textarea {
+  min-height: 70px;
+  font-style: italic;
+}
+
+.review-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.5rem;
+}
+
+.review-hint {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.review-output {
+  white-space: pre-wrap;
+  font-size: 0.95rem;
+  line-height: 1.7;
+  padding: 1rem;
+  background: var(--bg);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius);
+  max-height: 50vh;
+  overflow-y: auto;
+  color: var(--text);
+}
+
+.generating-inline {
+  font-size: 0.8rem;
+  color: var(--generating);
+  margin-left: 0.5rem;
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0;
 }
 
 /* Spinner animation */

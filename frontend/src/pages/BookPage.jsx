@@ -9,7 +9,36 @@ import {
 } from '../store/booksSlice'
 import { generateChapter, stopChapterGeneration } from '../api/bookApi'
 import ModelSelector from '../components/ModelSelector'
-import SynopsisModal from '../components/SynopsisModal'
+import BookSettingsModal from '../components/BookSettingsModal'
+import ReviewModal from '../components/ReviewModal'
+
+const WORDS_PER_PAGE = 250
+
+function paginateText(text) {
+  if (!text) return ['']
+  const pages = []
+  let pageStart = 0
+  let wordCount = 0
+  let inWord = false
+
+  for (let i = 0; i < text.length; i++) {
+    const isSpace = /\s/.test(text[i])
+    if (!isSpace && !inWord) {
+      wordCount++
+      if (wordCount > WORDS_PER_PAGE) {
+        pages.push(text.slice(pageStart, i))
+        pageStart = i
+        wordCount = 1
+      }
+    }
+    inWord = !isSpace
+  }
+
+  if (pageStart < text.length) {
+    pages.push(text.slice(pageStart))
+  }
+  return pages.length ? pages : ['']
+}
 
 function StatusIcon({ status }) {
   if (status === 'complete') return <span className="ch-status complete">&#10003;</span>
@@ -45,9 +74,11 @@ export default function BookPage() {
   const [selectedChapter, setSelectedChapter] = useState(0)
   const [editContent, setEditContent] = useState('')
   const [sidebarWidth, setSidebarWidth] = useState(280)
+  const [currentPage, setCurrentPage] = useState(0)
   const [editingBlurbIndex, setEditingBlurbIndex] = useState(null)
   const [blurbDraft, setBlurbDraft] = useState('')
-  const [showSynopsis, setShowSynopsis] = useState(false)
+  const [showSettings, setShowSettings] = useState(false)
+  const [showReview, setShowReview] = useState(false)
   const editorRef = useRef(null)
   const blurbRef = useRef(null)
   const dragging = useRef(false)
@@ -70,12 +101,15 @@ export default function BookPage() {
   }, [selectedChapter, isGenerating, chapter?.status])
 
   useEffect(() => {
-    if (isGenerating && editorRef.current) {
-      editorRef.current.scrollTop = editorRef.current.scrollHeight
+    if (isGenerating && chapter?.content) {
+      const genPages = paginateText(chapter.content)
+      setCurrentPage(genPages.length - 1)
+      if (editorRef.current) {
+        editorRef.current.scrollTop = editorRef.current.scrollHeight
+      }
     }
   }, [chapter?.content, isGenerating])
 
-  // Focus blurb textarea when editing starts
   useEffect(() => {
     if (editingBlurbIndex !== null && blurbRef.current) {
       blurbRef.current.focus()
@@ -131,6 +165,7 @@ export default function BookPage() {
       }))
     }
     setSelectedChapter(index)
+    setCurrentPage(0)
     setEditingBlurbIndex(null)
     dispatch(setLastViewedChapter({ bookId, chapterIndex: index }))
   }
@@ -190,25 +225,72 @@ export default function BookPage() {
     }
 
     if (isGenerating) {
+      const genPages = paginateText(chapter.content)
+      const safePage = Math.min(currentPage, genPages.length - 1)
+      const totalWords = chapter.content.trim().split(/\s+/).filter(Boolean).length
       return (
-        <textarea
-          ref={editorRef}
-          className="chapter-editor readonly"
-          value={chapter.content}
-          readOnly
-        />
+        <>
+          <textarea
+            ref={editorRef}
+            className="chapter-editor readonly"
+            value={genPages[safePage] || ''}
+            readOnly
+          />
+          <div className="page-nav">
+            <button
+              className="btn-secondary"
+              disabled={safePage === 0}
+              onClick={() => setCurrentPage(safePage - 1)}
+            >&larr;</button>
+            <span className="page-info">
+              Page {safePage + 1} of {genPages.length} &middot; {totalWords} words
+            </span>
+            <button
+              className="btn-secondary"
+              disabled={safePage >= genPages.length - 1}
+              onClick={() => setCurrentPage(safePage + 1)}
+            >&rarr;</button>
+          </div>
+        </>
       )
     }
 
     if (chapter?.content) {
+      const pages = paginateText(editContent)
+      const safePage = Math.min(currentPage, pages.length - 1)
+      const totalWords = editContent.trim().split(/\s+/).filter(Boolean).length
+
+      const handlePageEdit = (newPageText) => {
+        const newPages = [...pages]
+        newPages[safePage] = newPageText
+        setEditContent(newPages.join(''))
+      }
+
       return (
-        <textarea
-          ref={editorRef}
-          className="chapter-editor"
-          value={editContent}
-          onChange={(e) => setEditContent(e.target.value)}
-          onBlur={handleBlur}
-        />
+        <>
+          <textarea
+            ref={editorRef}
+            className="chapter-editor"
+            value={pages[safePage] || ''}
+            onChange={(e) => handlePageEdit(e.target.value)}
+            onBlur={handleBlur}
+          />
+          <div className="page-nav">
+            <button
+              className="btn-secondary"
+              disabled={safePage === 0}
+              onClick={() => setCurrentPage(safePage - 1)}
+            >&larr;</button>
+            <span className="page-info">
+              Page {safePage + 1} of {pages.length} &middot; {totalWords} words
+            </span>
+            <button
+              className="btn-secondary"
+              disabled={safePage >= pages.length - 1}
+              onClick={() => setCurrentPage(safePage + 1)}
+            >&rarr;</button>
+          </div>
+        </>
       )
     }
 
@@ -232,12 +314,17 @@ export default function BookPage() {
           &larr; Dashboard
         </button>
         <h2>{book.title}</h2>
-        <button className="btn-secondary" onClick={() => setShowSynopsis(true)}>Synopsis</button>
+        <button className="btn-secondary" onClick={() => setShowSettings(true)}>Book Settings</button>
+        <button className="btn-secondary" onClick={() => setShowReview(true)}>Review</button>
         <ModelSelector />
       </div>
 
-      {showSynopsis && (
-        <SynopsisModal bookId={bookId} onClose={() => setShowSynopsis(false)} />
+      {showSettings && (
+        <BookSettingsModal bookId={bookId} onClose={() => setShowSettings(false)} />
+      )}
+
+      {showReview && (
+        <ReviewModal bookId={bookId} onClose={() => setShowReview(false)} />
       )}
 
       <div className="book-layout">

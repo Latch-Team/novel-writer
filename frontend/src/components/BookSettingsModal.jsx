@@ -4,7 +4,7 @@ import { selectBookById, updateSynopsis, updateAuthorNotes, setLastViewedChapter
 import { generateSynopsis } from '../api/bookApi'
 import Modal from './Modal'
 
-export default function SynopsisModal({ bookId, onClose }) {
+export default function BookSettingsModal({ bookId, onClose }) {
   const dispatch = useDispatch()
   const navigate = useNavigate()
   const book = useSelector((state) => selectBookById(state, bookId))
@@ -194,13 +194,6 @@ export default function SynopsisModal({ bookId, onClose }) {
         ))}
         <button className="add-btn" onClick={addChapterSummary}>+ Add Chapter</button>
 
-        <div className="synopsis-nav-buttons">
-          {synopsis.chapterSummaries.map((_, i) => (
-            <button key={i} className="btn-secondary" onClick={() => goToChapter(i)}>
-              Ch. {i + 1}
-            </button>
-          ))}
-        </div>
       </section>
     </div>
   )
@@ -212,7 +205,7 @@ export default function SynopsisModal({ bookId, onClose }) {
 
   return (
     <Modal
-      title={book.title}
+      title={`${book.title} — Settings`}
       size="large"
       onClose={onClose}
       footer={
