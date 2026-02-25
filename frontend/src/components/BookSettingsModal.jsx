@@ -1,8 +1,37 @@
+import { useRef } from 'react'
 import { useSelector, useDispatch } from 'react-redux'
 import { useNavigate } from 'react-router-dom'
 import { selectBookById, updateSynopsis, updateAuthorNotes, setLastViewedChapter } from '../store/booksSlice'
 import { generateSynopsis } from '../api/bookApi'
 import Modal from './Modal'
+
+function tryParsePartialJSON(raw) {
+  if (!raw || !raw.trim()) return null
+  try { return JSON.parse(raw) } catch {}
+
+  let repaired = raw
+  let inString = false
+  let escape = false
+  const stack = []
+
+  for (let i = 0; i < repaired.length; i++) {
+    const ch = repaired[i]
+    if (escape) { escape = false; continue }
+    if (ch === '\\') { escape = true; continue }
+    if (ch === '"') { inString = !inString; continue }
+    if (inString) continue
+    if (ch === '{') stack.push('}')
+    else if (ch === '[') stack.push(']')
+    else if (ch === '}' || ch === ']') stack.pop()
+  }
+
+  if (inString) repaired += '"'
+  repaired = repaired.replace(/,\s*$/, '')
+  while (stack.length) repaired += stack.pop()
+
+  try { return JSON.parse(repaired) } catch {}
+  return null
+}
 
 export default function BookSettingsModal({ bookId, onClose }) {
   const dispatch = useDispatch()
@@ -12,6 +41,18 @@ export default function BookSettingsModal({ bookId, onClose }) {
   if (!book) return null
 
   const { synopsis, synopsisStatus, synopsisRaw } = book
+  const isGenerating = synopsisStatus === 'generating'
+  const lastParsedRef = useRef(null)
+
+  let displaySynopsis
+  if (isGenerating) {
+    const parsed = tryParsePartialJSON(synopsisRaw)
+    if (parsed) lastParsedRef.current = parsed
+    displaySynopsis = lastParsedRef.current
+  } else {
+    displaySynopsis = synopsis
+    lastParsedRef.current = null
+  }
 
   const goToBook = () => {
     onClose()
@@ -70,13 +111,128 @@ export default function BookSettingsModal({ bookId, onClose }) {
     updateField('themes', synopsis.themes.filter((_, i) => i !== index))
   }
 
-  const renderGenerating = () => (
-    <div className="synopsis-generating">
-      <div className="generating-label">
-        <span className="spinner">&#9696;</span>
-        Generating synopsis...
-      </div>
-      {synopsisRaw || 'Waiting for response...'}
+  const renderSynopsisFields = (data, readOnly) => (
+    <div className="synopsis-content">
+      {isGenerating && (
+        <div className="generating-label" style={{ marginBottom: '1rem' }}>
+          <span className="spinner">&#9696;</span>
+          Generating synopsis...
+        </div>
+      )}
+
+      {data.blurb !== undefined && (
+        <section>
+          <div className="section-label">Blurb</div>
+          <textarea
+            className="blurb-textarea"
+            value={data.blurb || ''}
+            readOnly={readOnly}
+            onChange={readOnly ? undefined : (e) => updateField('blurb', e.target.value)}
+          />
+        </section>
+      )}
+
+      {!readOnly && (
+        <section>
+          <div className="section-label">Author&rsquo;s Notes</div>
+          <textarea
+            className="author-notes-textarea"
+            value={book.authorNotes || ''}
+            placeholder="Add notes about voice, style, perspective, audience, etc. These will guide chapter generation."
+            onChange={(e) => dispatch(updateAuthorNotes({ bookId, authorNotes: e.target.value }))}
+          />
+        </section>
+      )}
+
+      {data.themes && data.themes.length > 0 && (
+        <section>
+          <div className="section-label">Themes</div>
+          <div className="themes-list">
+            {data.themes.map((theme, i) => (
+              <span key={i} className="theme-tag">
+                {theme}
+                {!readOnly && <button onClick={() => removeTheme(i)}>&times;</button>}
+              </span>
+            ))}
+            {!readOnly && (
+              <input
+                className="theme-add-input"
+                placeholder="Add theme..."
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    addTheme(e.target.value)
+                    e.target.value = ''
+                  }
+                }}
+              />
+            )}
+          </div>
+        </section>
+      )}
+
+      {data.characters && data.characters.length > 0 && (
+        <section>
+          <div className="section-label">Characters</div>
+          {data.characters.map((char, i) => (
+            <div key={i} className="character-card">
+              <div className="char-row">
+                <input
+                  className="char-name"
+                  value={char.name || ''}
+                  placeholder="Name"
+                  readOnly={readOnly}
+                  onChange={readOnly ? undefined : (e) => updateCharacter(i, 'name', e.target.value)}
+                />
+                {!readOnly && <button className="remove-btn" onClick={() => removeCharacter(i)}>&times;</button>}
+              </div>
+              {char.description !== undefined && (
+                <div className="char-desc">
+                  <textarea
+                    value={char.description || ''}
+                    placeholder="Description"
+                    readOnly={readOnly}
+                    onChange={readOnly ? undefined : (e) => updateCharacter(i, 'description', e.target.value)}
+                    rows={3}
+                  />
+                </div>
+              )}
+            </div>
+          ))}
+          {!readOnly && <button className="add-btn" onClick={addCharacter}>+ Add Character</button>}
+        </section>
+      )}
+
+      {data.chapterSummaries && data.chapterSummaries.length > 0 && (
+        <section>
+          <div className="section-label">Chapters</div>
+          {data.chapterSummaries.map((ch, i) => (
+            <div key={i} className="chapter-summary-card">
+              <div className="chap-row">
+                <span className="chap-num">{i + 1}.</span>
+                <input
+                  value={ch.title || ''}
+                  placeholder="Chapter title"
+                  readOnly={readOnly}
+                  onChange={readOnly ? undefined : (e) => updateChapterSummary(i, 'title', e.target.value)}
+                />
+                {!readOnly && <button className="remove-btn" onClick={() => removeChapterSummary(i)}>&times;</button>}
+              </div>
+              {ch.blurb !== undefined && (
+                <div className="chap-blurb">
+                  <textarea
+                    value={ch.blurb || ''}
+                    placeholder="Chapter summary"
+                    readOnly={readOnly}
+                    onChange={readOnly ? undefined : (e) => updateChapterSummary(i, 'blurb', e.target.value)}
+                    rows={3}
+                  />
+                </div>
+              )}
+            </div>
+          ))}
+          {!readOnly && <button className="add-btn" onClick={addChapterSummary}>+ Add Chapter</button>}
+        </section>
+      )}
     </div>
   )
 
@@ -100,108 +256,26 @@ export default function BookSettingsModal({ bookId, onClose }) {
     </div>
   )
 
-  const renderSynopsis = () => (
-    <div className="synopsis-content">
-      <section>
-        <div className="section-label">Blurb</div>
-        <textarea
-          className="blurb-textarea"
-          value={synopsis.blurb}
-          onChange={(e) => updateField('blurb', e.target.value)}
-        />
-      </section>
-
-      <section>
-        <div className="section-label">Author&rsquo;s Notes</div>
-        <textarea
-          className="author-notes-textarea"
-          value={book.authorNotes || ''}
-          placeholder="Add notes about voice, style, perspective, audience, etc. These will guide chapter generation."
-          onChange={(e) => dispatch(updateAuthorNotes({ bookId, authorNotes: e.target.value }))}
-        />
-      </section>
-
-      <section>
-        <div className="section-label">Themes</div>
-        <div className="themes-list">
-          {synopsis.themes.map((theme, i) => (
-            <span key={i} className="theme-tag">
-              {theme}
-              <button onClick={() => removeTheme(i)}>&times;</button>
-            </span>
-          ))}
-          <input
-            className="theme-add-input"
-            placeholder="Add theme..."
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                addTheme(e.target.value)
-                e.target.value = ''
-              }
-            }}
-          />
+  let body
+  if (isGenerating) {
+    body = displaySynopsis
+      ? renderSynopsisFields(displaySynopsis, true)
+      : (
+        <div className="synopsis-generating">
+          <div className="generating-label">
+            <span className="spinner">&#9696;</span>
+            Generating synopsis...
+          </div>
+          Waiting for response...
         </div>
-      </section>
-
-      <section>
-        <div className="section-label">Characters</div>
-        {synopsis.characters.map((char, i) => (
-          <div key={i} className="character-card">
-            <div className="char-row">
-              <input
-                className="char-name"
-                value={char.name}
-                placeholder="Name"
-                onChange={(e) => updateCharacter(i, 'name', e.target.value)}
-              />
-              <button className="remove-btn" onClick={() => removeCharacter(i)}>&times;</button>
-            </div>
-            <div className="char-desc">
-              <textarea
-                value={char.description}
-                placeholder="Description"
-                onChange={(e) => updateCharacter(i, 'description', e.target.value)}
-                rows={3}
-              />
-            </div>
-          </div>
-        ))}
-        <button className="add-btn" onClick={addCharacter}>+ Add Character</button>
-      </section>
-
-      <section>
-        <div className="section-label">Chapters</div>
-        {synopsis.chapterSummaries.map((ch, i) => (
-          <div key={i} className="chapter-summary-card">
-            <div className="chap-row">
-              <span className="chap-num">{i + 1}.</span>
-              <input
-                value={ch.title}
-                placeholder="Chapter title"
-                onChange={(e) => updateChapterSummary(i, 'title', e.target.value)}
-              />
-              <button className="remove-btn" onClick={() => removeChapterSummary(i)}>&times;</button>
-            </div>
-            <div className="chap-blurb">
-              <textarea
-                value={ch.blurb}
-                placeholder="Chapter summary"
-                onChange={(e) => updateChapterSummary(i, 'blurb', e.target.value)}
-                rows={3}
-              />
-            </div>
-          </div>
-        ))}
-        <button className="add-btn" onClick={addChapterSummary}>+ Add Chapter</button>
-
-      </section>
-    </div>
-  )
-
-  const body = synopsisStatus === 'generating' ? renderGenerating()
-    : synopsisStatus === 'error' ? renderError()
-    : synopsis ? renderSynopsis()
-    : renderIdle()
+      )
+  } else if (synopsisStatus === 'error') {
+    body = renderError()
+  } else if (displaySynopsis) {
+    body = renderSynopsisFields(displaySynopsis, false)
+  } else {
+    body = renderIdle()
+  }
 
   return (
     <Modal

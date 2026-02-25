@@ -237,19 +237,18 @@ export default function BookPage() {
             readOnly
           />
           <div className="page-nav">
-            <button
-              className="btn-secondary"
-              disabled={safePage === 0}
-              onClick={() => setCurrentPage(safePage - 1)}
-            >&larr;</button>
-            <span className="page-info">
-              Page {safePage + 1} of {genPages.length} &middot; {totalWords} words
-            </span>
-            <button
-              className="btn-secondary"
-              disabled={safePage >= genPages.length - 1}
-              onClick={() => setCurrentPage(safePage + 1)}
-            >&rarr;</button>
+            <button className="page-arrow" disabled={safePage === 0} onClick={() => setCurrentPage(safePage - 1)}>&larr;</button>
+            <span className="page-info">Page {safePage + 1} of {genPages.length}</span>
+            <input
+              type="range"
+              className="page-slider"
+              min={0}
+              max={genPages.length - 1}
+              value={safePage}
+              onChange={(e) => setCurrentPage(Number(e.target.value))}
+            />
+            <span className="page-info">{totalWords} words</span>
+            <button className="page-arrow" disabled={safePage >= genPages.length - 1} onClick={() => setCurrentPage(safePage + 1)}>&rarr;</button>
           </div>
         </>
       )
@@ -276,19 +275,18 @@ export default function BookPage() {
             onBlur={handleBlur}
           />
           <div className="page-nav">
-            <button
-              className="btn-secondary"
-              disabled={safePage === 0}
-              onClick={() => setCurrentPage(safePage - 1)}
-            >&larr;</button>
-            <span className="page-info">
-              Page {safePage + 1} of {pages.length} &middot; {totalWords} words
-            </span>
-            <button
-              className="btn-secondary"
-              disabled={safePage >= pages.length - 1}
-              onClick={() => setCurrentPage(safePage + 1)}
-            >&rarr;</button>
+            <button className="page-arrow" disabled={safePage === 0} onClick={() => setCurrentPage(safePage - 1)}>&larr;</button>
+            <span className="page-info">Page {safePage + 1} of {pages.length}</span>
+            <input
+              type="range"
+              className="page-slider"
+              min={0}
+              max={pages.length - 1}
+              value={safePage}
+              onChange={(e) => setCurrentPage(Number(e.target.value))}
+            />
+            <span className="page-info">{totalWords} words</span>
+            <button className="page-arrow" disabled={safePage >= pages.length - 1} onClick={() => setCurrentPage(safePage + 1)}>&rarr;</button>
           </div>
         </>
       )

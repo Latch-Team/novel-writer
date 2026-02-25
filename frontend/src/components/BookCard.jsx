@@ -1,7 +1,10 @@
 import { useNavigate } from 'react-router-dom'
+import { useDispatch } from 'react-redux'
+import { removeBook } from '../store/booksSlice'
 
 export default function BookCard({ book, onSettings }) {
   const navigate = useNavigate()
+  const dispatch = useDispatch()
 
   const totalChapters = book.synopsis?.chapterSummaries?.length || 0
   const completedChapters = Object.values(book.chapters || {})
@@ -14,8 +17,16 @@ export default function BookCard({ book, onSettings }) {
     ? (book.synopsisStatus === 'generating' ? 'Generating synopsis...' : 'No synopsis yet')
     : `${completedChapters} of ${totalChapters} chapters`
 
+  const handleDelete = (e) => {
+    e.stopPropagation()
+    if (window.confirm(`Delete "${book.title}"? This cannot be undone.`)) {
+      dispatch(removeBook(book.id))
+    }
+  }
+
   return (
     <div className="book-card" onClick={() => navigate(`/book/${book.id}`)}>
+      <button className="card-delete-btn" onClick={handleDelete} title="Delete book">&times;</button>
       <div className="book-title">{book.title}</div>
       <div className="book-genre">{book.genre}</div>
       <div className="book-status">{statusLabel}</div>

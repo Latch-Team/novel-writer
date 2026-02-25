@@ -162,6 +162,28 @@
   transition: width 0.3s ease;
 }
 
+.card-delete-btn {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.6rem;
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-size: 1.2rem;
+  line-height: 1;
+  padding: 0.15rem 0.35rem;
+  border-radius: var(--radius);
+  opacity: 0;
+  transition: opacity 0.15s, color 0.15s;
+}
+.book-card:hover .card-delete-btn {
+  opacity: 1;
+}
+.card-delete-btn:hover {
+  color: var(--danger);
+  background: #fef2f2;
+}
+
 .book-card .card-actions {
   display: flex;
   gap: 0.5rem;
@@ -675,26 +697,66 @@
 .page-nav {
   display: flex;
   align-items: center;
-  justify-content: center;
   gap: 1rem;
-  padding: 0.5rem 1.5rem;
+  padding: 0.5rem 2rem;
   border-top: 1px solid var(--border-light);
   background: var(--bg-card);
   flex-shrink: 0;
 }
 
-.page-nav button {
-  min-width: 2.2rem;
-  padding: 0.3rem 0.5rem;
-  font-size: 0.9rem;
-}
-
 .page-info {
-  font-size: 0.85rem;
+  font-size: 0.82rem;
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
-  min-width: 12rem;
-  text-align: center;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.page-arrow {
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: var(--radius);
+  flex-shrink: 0;
+}
+.page-arrow:hover:not(:disabled) {
+  background: var(--bg-hover);
+  border-color: var(--text-muted);
+  color: var(--text);
+}
+.page-arrow:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.page-slider {
+  flex: 1;
+  height: 4px;
+  -webkit-appearance: none;
+  appearance: none;
+  background: var(--border-light);
+  border-radius: 2px;
+  outline: none;
+  cursor: pointer;
+}
+.page-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: none;
+  cursor: pointer;
+}
+.page-slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: none;
+  cursor: pointer;
 }
 
 .chapter-placeholder {
