@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useDispatch } from 'react-redux'
 import { addBook } from '../store/booksSlice'
-import { generateSynopsis } from '../api/bookApi'
+import { generateBookSettings } from '../api/bookApi'
 import Modal from './Modal'
 
 export default function NewBookModal({ onClose, onCreated }) {
@@ -15,7 +15,7 @@ export default function NewBookModal({ onClose, onCreated }) {
     if (!canSubmit) return
     const action = dispatch(addBook({ title: title.trim(), genre: genre.trim() }))
     const bookId = action.payload.id
-    dispatch(generateSynopsis(bookId))
+    dispatch(generateBookSettings(bookId, { chainChapterSummaries: true }))
     onCreated(bookId)
   }
 

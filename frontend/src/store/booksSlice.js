@@ -35,6 +35,8 @@ const booksSlice = createSlice({
             synopsis: null,
             synopsisStatus: 'idle',
             synopsisRaw: '',
+            chapterSummariesStatus: 'idle',
+            chapterSummariesRaw: '',
             authorNotes: '',
             reviewPrompt: '',
             chapters: {},
@@ -83,14 +85,13 @@ const booksSlice = createSlice({
       book.updatedAt = new Date().toISOString()
     },
 
-    // --- Synopsis lifecycle ---
+    // --- Book settings (blurb, themes, characters) lifecycle ---
 
     synopsisGenerationStarted(state, action) {
       const book = state.entities[action.payload]
       if (!book) return
       book.synopsisStatus = 'generating'
       book.synopsisRaw = ''
-      book.synopsis = null
       book.updatedAt = new Date().toISOString()
     },
 
@@ -105,10 +106,10 @@ const booksSlice = createSlice({
       const { bookId, synopsis } = action.payload
       const book = state.entities[bookId]
       if (!book) return
-      book.synopsis = synopsis
+      const existingSummaries = book.synopsis?.chapterSummaries
+      book.synopsis = { ...synopsis, chapterSummaries: existingSummaries || [] }
       book.synopsisStatus = 'complete'
       book.synopsisRaw = ''
-      book.chapters = {}
       book.updatedAt = new Date().toISOString()
     },
 
@@ -126,6 +127,43 @@ const booksSlice = createSlice({
       const book = state.entities[bookId]
       if (!book) return
       book.synopsis = synopsis
+      book.updatedAt = new Date().toISOString()
+    },
+
+    // --- Chapter summaries lifecycle ---
+
+    chapterSummariesGenerationStarted(state, action) {
+      const book = state.entities[action.payload]
+      if (!book) return
+      book.chapterSummariesStatus = 'generating'
+      book.chapterSummariesRaw = ''
+      book.updatedAt = new Date().toISOString()
+    },
+
+    chapterSummariesChunkReceived(state, action) {
+      const { bookId, chunk } = action.payload
+      const book = state.entities[bookId]
+      if (!book) return
+      book.chapterSummariesRaw += chunk
+    },
+
+    chapterSummariesGenerationCompleted(state, action) {
+      const { bookId, chapterSummaries } = action.payload
+      const book = state.entities[bookId]
+      if (!book || !book.synopsis) return
+      book.synopsis = { ...book.synopsis, chapterSummaries }
+      book.chapterSummariesStatus = 'complete'
+      book.chapterSummariesRaw = ''
+      book.chapters = {}
+      book.updatedAt = new Date().toISOString()
+    },
+
+    chapterSummariesGenerationFailed(state, action) {
+      const { bookId, error } = action.payload
+      const book = state.entities[bookId]
+      if (!book) return
+      book.chapterSummariesStatus = 'error'
+      book.chapterSummariesError = error
       book.updatedAt = new Date().toISOString()
     },
 
@@ -203,6 +241,10 @@ export const {
   synopsisGenerationCompleted,
   synopsisGenerationFailed,
   updateSynopsis,
+  chapterSummariesGenerationStarted,
+  chapterSummariesChunkReceived,
+  chapterSummariesGenerationCompleted,
+  chapterSummariesGenerationFailed,
   chapterGenerationStarted,
   chapterChunkReceived,
   chapterGenerationCompleted,

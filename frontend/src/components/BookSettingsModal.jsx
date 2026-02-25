@@ -2,7 +2,7 @@ import { useRef } from 'react'
 import { useSelector, useDispatch } from 'react-redux'
 import { useNavigate } from 'react-router-dom'
 import { selectBookById, updateSynopsis, updateAuthorNotes, setLastViewedChapter } from '../store/booksSlice'
-import { generateSynopsis } from '../api/bookApi'
+import { generateBookSettings, generateChapterSummaries } from '../api/bookApi'
 import Modal from './Modal'
 
 function tryParsePartialJSON(raw) {
@@ -40,18 +40,30 @@ export default function BookSettingsModal({ bookId, onClose }) {
 
   if (!book) return null
 
-  const { synopsis, synopsisStatus, synopsisRaw } = book
-  const isGenerating = synopsisStatus === 'generating'
-  const lastParsedRef = useRef(null)
+  const { synopsis, synopsisStatus, synopsisRaw, chapterSummariesStatus, chapterSummariesRaw } = book
+  const isGeneratingSettings = synopsisStatus === 'generating'
+  const isGeneratingSummaries = chapterSummariesStatus === 'generating'
+  const lastParsedSettingsRef = useRef(null)
+  const lastParsedSummariesRef = useRef(null)
 
-  let displaySynopsis
-  if (isGenerating) {
+  let displaySettings
+  if (isGeneratingSettings) {
     const parsed = tryParsePartialJSON(synopsisRaw)
-    if (parsed) lastParsedRef.current = parsed
-    displaySynopsis = lastParsedRef.current
+    if (parsed) lastParsedSettingsRef.current = parsed
+    displaySettings = lastParsedSettingsRef.current
   } else {
-    displaySynopsis = synopsis
-    lastParsedRef.current = null
+    displaySettings = synopsis
+    lastParsedSettingsRef.current = null
+  }
+
+  let displaySummaries
+  if (isGeneratingSummaries) {
+    const parsed = tryParsePartialJSON(chapterSummariesRaw)
+    if (parsed?.chapterSummaries) lastParsedSummariesRef.current = parsed.chapterSummaries
+    displaySummaries = lastParsedSummariesRef.current
+  } else {
+    displaySummaries = synopsis?.chapterSummaries
+    lastParsedSummariesRef.current = null
   }
 
   const goToBook = () => {
@@ -59,14 +71,12 @@ export default function BookSettingsModal({ bookId, onClose }) {
     navigate(`/book/${bookId}`)
   }
 
-  const goToChapter = (index) => {
-    dispatch(setLastViewedChapter({ bookId, chapterIndex: index }))
-    onClose()
-    navigate(`/book/${bookId}`)
+  const handleRegenerateSettings = () => {
+    dispatch(generateBookSettings(bookId))
   }
 
-  const handleRegenerate = () => {
-    dispatch(generateSynopsis(bookId))
+  const handleGenerateSummaries = () => {
+    dispatch(generateChapterSummaries(bookId))
   }
 
   const updateField = (field, value) => {
@@ -111,12 +121,12 @@ export default function BookSettingsModal({ bookId, onClose }) {
     updateField('themes', synopsis.themes.filter((_, i) => i !== index))
   }
 
-  const renderSynopsisFields = (data, readOnly) => (
-    <div className="synopsis-content">
-      {isGenerating && (
+  const renderSettingsFields = (data, readOnly) => (
+    <>
+      {(isGeneratingSettings) && (
         <div className="generating-label" style={{ marginBottom: '1rem' }}>
           <span className="spinner">&#9696;</span>
-          Generating synopsis...
+          Generating book settings...
         </div>
       )}
 
@@ -201,48 +211,61 @@ export default function BookSettingsModal({ bookId, onClose }) {
           {!readOnly && <button className="add-btn" onClick={addCharacter}>+ Add Character</button>}
         </section>
       )}
+    </>
+  )
 
-      {data.chapterSummaries && data.chapterSummaries.length > 0 && (
-        <section>
-          <div className="section-label">Chapters</div>
-          {data.chapterSummaries.map((ch, i) => (
-            <div key={i} className="chapter-summary-card">
-              <div className="chap-row">
-                <span className="chap-num">{i + 1}.</span>
-                <input
-                  value={ch.title || ''}
-                  placeholder="Chapter title"
-                  readOnly={readOnly}
-                  onChange={readOnly ? undefined : (e) => updateChapterSummary(i, 'title', e.target.value)}
-                />
-                {!readOnly && <button className="remove-btn" onClick={() => removeChapterSummary(i)}>&times;</button>}
-              </div>
-              {ch.blurb !== undefined && (
-                <div className="chap-blurb">
-                  <textarea
-                    value={ch.blurb || ''}
-                    placeholder="Chapter summary"
-                    readOnly={readOnly}
-                    onChange={readOnly ? undefined : (e) => updateChapterSummary(i, 'blurb', e.target.value)}
-                    rows={3}
-                  />
-                </div>
-              )}
-            </div>
-          ))}
-          {!readOnly && <button className="add-btn" onClick={addChapterSummary}>+ Add Chapter</button>}
-        </section>
+  const renderChapterSummaries = (summaries, readOnly) => (
+    <section>
+      <div className="section-label-row">
+        <div className="section-label">Chapters</div>
+        {!readOnly && !isGeneratingSummaries && synopsis && (
+          <button className="btn-secondary" style={{ fontSize: '0.78rem', padding: '0.2rem 0.6rem' }} onClick={handleGenerateSummaries}>
+            {summaries && summaries.length > 0 ? 'Regenerate' : 'Generate'}
+          </button>
+        )}
+      </div>
+      {isGeneratingSummaries && (
+        <div className="generating-label" style={{ marginBottom: '0.5rem' }}>
+          <span className="spinner">&#9696;</span>
+          Generating chapter summaries...
+        </div>
       )}
-    </div>
+      {summaries && summaries.length > 0 && summaries.map((ch, i) => (
+        <div key={i} className="chapter-summary-card">
+          <div className="chap-row">
+            <span className="chap-num">{i + 1}.</span>
+            <input
+              value={ch.title || ''}
+              placeholder="Chapter title"
+              readOnly={readOnly}
+              onChange={readOnly ? undefined : (e) => updateChapterSummary(i, 'title', e.target.value)}
+            />
+            {!readOnly && <button className="remove-btn" onClick={() => removeChapterSummary(i)}>&times;</button>}
+          </div>
+          {ch.blurb !== undefined && (
+            <div className="chap-blurb">
+              <textarea
+                value={ch.blurb || ''}
+                placeholder="Chapter summary"
+                readOnly={readOnly}
+                onChange={readOnly ? undefined : (e) => updateChapterSummary(i, 'blurb', e.target.value)}
+                rows={3}
+              />
+            </div>
+          )}
+        </div>
+      ))}
+      {!readOnly && !isGeneratingSummaries && <button className="add-btn" onClick={addChapterSummary}>+ Add Chapter</button>}
+    </section>
   )
 
   const renderError = () => (
     <div>
       <div className="synopsis-error">
-        Failed to generate synopsis: {book.synopsisError || 'Unknown error'}
+        Failed to generate: {book.synopsisError || 'Unknown error'}
       </div>
       <div style={{ marginTop: '1rem' }}>
-        <button className="btn-primary" onClick={handleRegenerate}>Retry</button>
+        <button className="btn-primary" onClick={handleRegenerateSettings}>Retry</button>
       </div>
     </div>
   )
@@ -250,29 +273,46 @@ export default function BookSettingsModal({ bookId, onClose }) {
   const renderIdle = () => (
     <div style={{ textAlign: 'center', padding: '2rem 0' }}>
       <p style={{ color: 'var(--text-muted)', marginBottom: '1rem' }}>
-        No synopsis has been generated yet.
+        No book settings have been generated yet.
       </p>
-      <button className="btn-primary" onClick={handleRegenerate}>Generate Synopsis</button>
+      <button className="btn-primary" onClick={() => dispatch(generateBookSettings(bookId, { chainChapterSummaries: true }))}>
+        Generate Book Settings
+      </button>
     </div>
   )
 
+  const summariesToShow = isGeneratingSummaries ? displaySummaries : displaySettings?.chapterSummaries
+
   let body
-  if (isGenerating) {
-    body = displaySynopsis
-      ? renderSynopsisFields(displaySynopsis, true)
+  if (isGeneratingSettings) {
+    body = displaySettings
+      ? (
+        <div className="synopsis-content">
+          {renderSettingsFields(displaySettings, true)}
+          {summariesToShow && summariesToShow.length > 0 && renderChapterSummaries(summariesToShow, true)}
+        </div>
+      )
       : (
         <div className="synopsis-generating">
           <div className="generating-label">
             <span className="spinner">&#9696;</span>
-            Generating synopsis...
+            Generating book settings...
           </div>
           Waiting for response...
         </div>
       )
   } else if (synopsisStatus === 'error') {
     body = renderError()
-  } else if (displaySynopsis) {
-    body = renderSynopsisFields(displaySynopsis, false)
+  } else if (displaySettings) {
+    body = (
+      <div className="synopsis-content">
+        {renderSettingsFields(displaySettings, false)}
+        {renderChapterSummaries(
+          isGeneratingSummaries ? displaySummaries : displaySettings.chapterSummaries,
+          isGeneratingSummaries,
+        )}
+      </div>
+    )
   } else {
     body = renderIdle()
   }

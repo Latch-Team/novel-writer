@@ -3,6 +3,10 @@ import {
   synopsisChunkReceived,
   synopsisGenerationCompleted,
   synopsisGenerationFailed,
+  chapterSummariesGenerationStarted,
+  chapterSummariesChunkReceived,
+  chapterSummariesGenerationCompleted,
+  chapterSummariesGenerationFailed,
   chapterGenerationStarted,
   chapterChunkReceived,
   chapterGenerationCompleted,
@@ -54,7 +58,7 @@ async function streamSSE(url, body, { onChunk, onDone, onError, signal }) {
   }
 }
 
-export function generateSynopsis(bookId) {
+export function generateBookSettings(bookId, { chainChapterSummaries = false } = {}) {
   return async (dispatch, getState) => {
     const state = getState()
     const book = selectBookById(state, bookId)
@@ -66,7 +70,7 @@ export function generateSynopsis(bookId) {
 
     try {
       await streamSSE(
-        '/api/v1/synopsis/create',
+        '/api/v1/bookSettings/create',
         { genre: book.genre, title: book.title, model },
         {
           onChunk(chunk) {
@@ -77,8 +81,11 @@ export function generateSynopsis(bookId) {
             try {
               const synopsis = JSON.parse(fullText)
               dispatch(synopsisGenerationCompleted({ bookId, synopsis }))
+              if (chainChapterSummaries) {
+                dispatch(generateChapterSummaries(bookId))
+              }
             } catch {
-              dispatch(synopsisGenerationFailed({ bookId, error: 'Failed to parse synopsis JSON' }))
+              dispatch(synopsisGenerationFailed({ bookId, error: 'Failed to parse book settings JSON' }))
             }
           },
           onError(error) {
@@ -88,6 +95,58 @@ export function generateSynopsis(bookId) {
       )
     } catch (error) {
       dispatch(synopsisGenerationFailed({ bookId, error: error.message }))
+    }
+  }
+}
+
+export function generateChapterSummaries(bookId) {
+  return async (dispatch, getState) => {
+    const state = getState()
+    const book = selectBookById(state, bookId)
+    if (!book?.synopsis) return
+    const model = state.settings.model
+
+    dispatch(chapterSummariesGenerationStarted(bookId))
+    let fullText = ''
+
+    try {
+      await streamSSE(
+        '/api/v1/chapterSummaries/create',
+        {
+          title: book.synopsis.title || book.title,
+          genre: book.synopsis.genre || book.genre,
+          blurb: book.synopsis.blurb,
+          themes: book.synopsis.themes,
+          characters: book.synopsis.characters,
+          authorNotes: book.authorNotes,
+          model,
+        },
+        {
+          onChunk(chunk) {
+            fullText += chunk
+            dispatch(chapterSummariesChunkReceived({ bookId, chunk }))
+          },
+          onDone() {
+            try {
+              const parsed = JSON.parse(fullText)
+              dispatch(chapterSummariesGenerationCompleted({
+                bookId,
+                chapterSummaries: parsed.chapterSummaries,
+              }))
+            } catch {
+              dispatch(chapterSummariesGenerationFailed({
+                bookId,
+                error: 'Failed to parse chapter summaries JSON',
+              }))
+            }
+          },
+          onError(error) {
+            dispatch(chapterSummariesGenerationFailed({ bookId, error }))
+          },
+        },
+      )
+    } catch (error) {
+      dispatch(chapterSummariesGenerationFailed({ bookId, error: error.message }))
     }
   }
 }

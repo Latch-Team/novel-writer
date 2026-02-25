@@ -282,6 +282,17 @@
   margin-bottom: 0;
 }
 
+.section-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.5rem;
+}
+
+.section-label-row .section-label {
+  margin-bottom: 0;
+}
+
 .synopsis-content .section-label {
   font-weight: 600;
   font-size: 0.85rem;
