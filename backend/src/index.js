@@ -3,7 +3,7 @@ import express from 'express';
 import apiV1Router from './routes/api/v1/index.js';
 
 const app = express();
-const PORT = process.env.PORT || 3000;
+const PORT = process.env.PORT || 3333;
 
 app.use(express.json({ limit: '5mb' }));
 
