@@ -7,9 +7,11 @@
   "scripts": {
     "start": "node src/index.js",
     "dev": "node --watch src/index.js",
-    "synopsis": "node scripts/synopsis.js",
+    "bookSettings": "node scripts/bookSettings.js",
+    "chapterSummaries": "node scripts/chapterSummaries.js",
     "overview": "node scripts/overview.js",
-    "chapter": "node scripts/chapter.js"
+    "chapter": "node scripts/chapter.js",
+    "review": "node scripts/review.js"
   },
   "dependencies": {
     "dotenv": "^16.3.1",

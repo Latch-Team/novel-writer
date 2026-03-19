@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import { BASE_URL, OUT_DIR, loadSynopsis, streamResponse } from './streamHelper.js';
 
 const chapterNum = parseInt(process.argv[2], 10);
 
@@ -9,17 +10,7 @@ if (!chapterNum || isNaN(chapterNum)) {
   process.exit(1);
 }
 
-const BASE_URL = process.env.API_URL || 'http://localhost:3000';
-const outDir = path.join(process.cwd(), 'out');
-const synopsisPath = path.join(outDir, 'synopsis.json');
-
-if (!fs.existsSync(synopsisPath)) {
-  console.error('❌ No synopsis found at out/synopsis.json');
-  console.error('   Run: npm run synopsis "<title>" first');
-  process.exit(1);
-}
-
-const synopsis = JSON.parse(fs.readFileSync(synopsisPath, 'utf-8'));
+const synopsis = loadSynopsis();
 const chapterIndex = chapterNum - 1;
 
 if (chapterIndex < 0 || chapterIndex >= synopsis.chapterSummaries.length) {
@@ -29,7 +20,7 @@ if (chapterIndex < 0 || chapterIndex >= synopsis.chapterSummaries.length) {
 
 async function createChapter(synopsis, chapterIndex) {
   const chapter = synopsis.chapterSummaries[chapterIndex];
-  
+
   console.log(`\n📝 Generating Chapter ${chapterIndex + 1}: ${chapter.title}`);
   console.log('─'.repeat(50));
 
@@ -43,38 +34,16 @@ async function createChapter(synopsis, chapterIndex) {
     throw new Error(`HTTP error: ${response.status}`);
   }
 
-  const reader = response.body.getReader();
-  const decoder = new TextDecoder();
-  let chapterText = '';
+  const chapterText = await streamResponse(response);
 
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
+  console.log('\n' + '─'.repeat(50));
+  console.log('✅ Chapter generation complete!');
 
-    const text = decoder.decode(value);
-    const lines = text.split('\n');
-
-    for (const line of lines) {
-      if (line.startsWith('data: ')) {
-        const data = JSON.parse(line.slice(6));
-        if (data.chunk) {
-          chapterText += data.chunk;
-          process.stdout.write(data.chunk);
-        }
-        if (data.done) {
-          console.log('\n' + '─'.repeat(50));
-          console.log('✅ Chapter generation complete!');
-        }
-      }
-    }
-  }
-
-  // Save to file
-  const outPath = path.join(outDir, `${chapterNum}.json`);
-  fs.writeFileSync(outPath, JSON.stringify({ 
+  const outPath = path.join(OUT_DIR, `${chapterNum}.json`);
+  fs.writeFileSync(outPath, JSON.stringify({
     chapterNumber: chapterNum,
     title: chapter.title,
-    content: chapterText 
+    content: chapterText
   }, null, 2));
   console.log(`💾 Saved to ${outPath}`);
 
@@ -85,4 +54,3 @@ createChapter(synopsis, chapterIndex).catch(err => {
   console.error('Error:', err.message);
   process.exit(1);
 });
-

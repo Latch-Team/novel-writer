@@ -6,13 +6,13 @@ An Express.js server that exposes an API for creating novels via LLM.
 
 ```bash
 # Install dependencies
-npm install
+pnpm install
 
 # Start the server
-npm start
+pnpm start
 
 # Or run in development mode with auto-reload
-npm run dev
+pnpm dev
 ```
 
 The server runs on port 3000 by default (configurable via `PORT` environment variable).
@@ -22,20 +22,27 @@ The server runs on port 3000 by default (configurable via `PORT` environment var
 Convenient scripts are provided for testing the API:
 
 ```bash
-# Generate a synopsis (saves to out/synopsis.json)
-npm run synopsis "gothic horror" "The House on Hollow Hill"
+# Generate book settings (saves to out/bookSettings.json)
+pnpm bookSettings "gothic horror" "The House on Hollow Hill"
+
+# Generate chapter summaries from the book settings (saves combined synopsis to out/synopsis.json)
+pnpm chapterSummaries
 
 # View chapter overview and generation status
-npm run overview
+pnpm overview
 
 # Generate a specific chapter (1-indexed, saves to out/<n>.json)
-npm run chapter 1
-npm run chapter 2
+pnpm chapter 1
+pnpm chapter 2
+
+# Generate an editorial review of all written chapters (saves to out/review.txt)
+pnpm review
+pnpm review "Focus on pacing and dialogue"   # optional custom prompt
 ```
 
 ## API Endpoints
 
-All endpoints are namespaced under `/api/v1`.
+All endpoints are namespaced under `/api/v1`. Every generation endpoint streams its response via Server-Sent Events (SSE).
 
 ### Health Check
 
@@ -45,27 +52,49 @@ GET /health
 
 Returns `{ "status": "ok" }` if the server is running.
 
-### Synopsis
+### Book Settings
 
-#### Create Synopsis
+#### Create Book Settings
 
 ```
-POST /api/v1/synopsis/create
+POST /api/v1/bookSettings/create
 Content-Type: application/json
 
 {
   "genre": "gothic horror",
-  "title": "The House on Hollow Hill"
+  "title": "The House on Hollow Hill",
+  "model": "gpt-4o"          // optional
 }
 ```
 
-**Streams** a synopsis object containing:
-- `title` - The novel title
-- `genre` - The novel's genre
-- `blurb` - A short description of the novel
-- `themes` - Array of thematic elements
-- `characters` - Array of character objects with `name` and `description`
-- `chapterSummaries` - Array of chapter objects with `title` and `blurb`
+**Streams** a JSON object containing:
+- `title` — the novel title
+- `genre` — the novel's genre
+- `blurb` — a 2-3 sentence hook
+- `themes` — array of thematic elements
+- `characters` — array of `{ name, description }` objects
+
+### Chapter Summaries
+
+#### Create Chapter Summaries
+
+```
+POST /api/v1/chapterSummaries/create
+Content-Type: application/json
+
+{
+  "title": "The House on Hollow Hill",
+  "genre": "gothic horror",
+  "blurb": "...",
+  "themes": ["..."],
+  "characters": [{ "name": "...", "description": "..." }],
+  "authorNotes": "optional guidance for the LLM",
+  "model": "gpt-4o"          // optional
+}
+```
+
+**Streams** a JSON object containing:
+- `chapterSummaries` — array of `{ title, blurb }` objects (typically 10-15 chapters)
 
 ### Chapters
 
@@ -77,15 +106,40 @@ Content-Type: application/json
 
 {
   "synopsis": { ... },
-  "chapterIndex": 0
+  "chapterIndex": 0,
+  "authorNotes": "optional guidance for the LLM",
+  "model": "gpt-4o"          // optional
 }
 ```
 
-**Streams** the full text of the specified chapter, written in the genre specified in the synopsis.
+The `synopsis` object should contain the combined book settings and chapter summaries (i.e. `title`, `genre`, `blurb`, `themes`, `characters`, and `chapterSummaries`).
+
+**Streams** the full prose text of the specified chapter.
+
+### Review
+
+#### Create Review
+
+```
+POST /api/v1/review/create
+Content-Type: application/json
+
+{
+  "prompt": "optional custom review prompt",
+  "synopsis": { ... },
+  "chapters": {
+    "0": { "content": "chapter text..." },
+    "1": { "content": "chapter text..." }
+  },
+  "model": "gpt-4o"          // optional
+}
+```
+
+**Streams** an editorial review of the manuscript so far. If `prompt` is omitted a default editorial review prompt is used.
 
 ## Streaming Format
 
-Both endpoints use Server-Sent Events (SSE) for streaming. Each event contains:
+All generation endpoints use Server-Sent Events (SSE). Each event contains:
 
 ```
 data: {"chunk": "..."}
@@ -97,50 +151,48 @@ When complete, a final event is sent:
 data: {"done": true}
 ```
 
+If an error occurs mid-stream:
+
+```
+data: {"error": "error message"}
+```
+
 ## Example Usage
 
 ```javascript
-// Create a synopsis
-const response = await fetch('http://localhost:3000/api/v1/synopsis/create', {
+// 1. Generate book settings
+const settingsRes = await fetch('http://localhost:3000/api/v1/bookSettings/create', {
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({ 
-    genre: 'cozy mystery',
-    title: 'Murder at the Marmalade Festival' 
+  body: JSON.stringify({ genre: 'cozy mystery', title: 'Murder at the Marmalade Festival' })
+});
+
+// Collect streamed JSON chunks
+const bookSettings = await consumeSSEStream(settingsRes);
+
+// 2. Generate chapter summaries
+const summariesRes = await fetch('http://localhost:3000/api/v1/chapterSummaries/create', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    title: bookSettings.title,
+    genre: bookSettings.genre,
+    blurb: bookSettings.blurb,
+    themes: bookSettings.themes,
+    characters: bookSettings.characters,
   })
 });
 
-const reader = response.body.getReader();
-const decoder = new TextDecoder();
-let synopsis = '';
+const { chapterSummaries } = await consumeSSEStream(summariesRes);
 
-while (true) {
-  const { done, value } = await reader.read();
-  if (done) break;
-  
-  const text = decoder.decode(value);
-  const lines = text.split('\n');
-  
-  for (const line of lines) {
-    if (line.startsWith('data: ')) {
-      const data = JSON.parse(line.slice(6));
-      if (data.chunk) {
-        synopsis += data.chunk;
-      }
-    }
-  }
-}
+// Combine into a full synopsis
+const synopsis = { ...bookSettings, chapterSummaries };
 
-const synopsisObj = JSON.parse(synopsis);
-
-// Create a chapter
-const chapterResponse = await fetch('http://localhost:3000/api/v1/chapter/create', {
+// 3. Generate a chapter
+const chapterRes = await fetch('http://localhost:3000/api/v1/chapter/create', {
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({ 
-    synopsis: synopsisObj, 
-    chapterIndex: 0 
-  })
+  body: JSON.stringify({ synopsis, chapterIndex: 0 })
 });
 
 // Process stream similarly...

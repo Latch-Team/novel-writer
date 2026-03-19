@@ -6,7 +6,7 @@ const synopsisPath = path.join(outDir, 'synopsis.json');
 
 if (!fs.existsSync(synopsisPath)) {
   console.error('❌ No synopsis found at out/synopsis.json');
-  console.error('   Run: npm run synopsis "<genre>" "<title>" first');
+  console.error('   Run: npm run bookSettings "<genre>" "<title>", then npm run chapterSummaries first');
   process.exit(1);
 }
 
