@@ -1,5 +1,5 @@
 packages:
   - backend
-  - frontend
+  - example_frontend
 
 approveBuilds: esbuild

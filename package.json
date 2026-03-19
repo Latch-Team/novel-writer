@@ -2,14 +2,11 @@
   "name": "novel-writer",
   "version": "1.0.0",
   "private": true,
-  "description": "Novel Writer monorepo — backend API and frontend UI for creating novels via LLM",
+  "description": "Novel Writer — backend API and frontend UI for creating novels via LLM",
   "scripts": {
     "dev:backend": "pnpm --filter @novel-writer/backend dev",
-    "dev:frontend": "pnpm --filter @novel-writer/frontend dev",
-    "dev": "pnpm -r --parallel run dev",
-    "start:backend": "pnpm --filter @novel-writer/backend start",
-    "start:frontend": "pnpm --filter @novel-writer/frontend start",
-    "build:frontend": "pnpm --filter @novel-writer/frontend build"
+    "dev": "pnpm --filter @novel-writer/backend dev",
+    "start:backend": "pnpm --filter @novel-writer/backend start"
   },
   "engines": {
     "node": ">=18.0.0"
