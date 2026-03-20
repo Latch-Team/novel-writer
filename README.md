@@ -15,7 +15,7 @@ pnpm start
 pnpm dev
 ```
 
-The server runs on port 3000 by default (configurable via `PORT` environment variable).
+The server runs on port 3333 by default (configurable via `PORT` environment variable).
 
 ## Test Scripts
 
@@ -161,7 +161,7 @@ data: {"error": "error message"}
 
 ```javascript
 // 1. Generate book settings
-const settingsRes = await fetch('http://localhost:3000/api/v1/bookSettings/create', {
+const settingsRes = await fetch('http://localhost:3333/api/v1/bookSettings/create', {
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify({ genre: 'cozy mystery', title: 'Murder at the Marmalade Festival' })
@@ -171,7 +171,7 @@ const settingsRes = await fetch('http://localhost:3000/api/v1/bookSettings/creat
 const bookSettings = await consumeSSEStream(settingsRes);
 
 // 2. Generate chapter summaries
-const summariesRes = await fetch('http://localhost:3000/api/v1/chapterSummaries/create', {
+const summariesRes = await fetch('http://localhost:3333/api/v1/chapterSummaries/create', {
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify({
@@ -189,7 +189,7 @@ const { chapterSummaries } = await consumeSSEStream(summariesRes);
 const synopsis = { ...bookSettings, chapterSummaries };
 
 // 3. Generate a chapter
-const chapterRes = await fetch('http://localhost:3000/api/v1/chapter/create', {
+const chapterRes = await fetch('http://localhost:3333/api/v1/chapter/create', {
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify({ synopsis, chapterIndex: 0 })
@@ -202,5 +202,5 @@ const chapterRes = await fetch('http://localhost:3000/api/v1/chapter/create', {
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `PORT` | Server port | `3000` |
+| `PORT` | Server port | `3333` |
 | `OPENAI_API_KEY` | OpenAI API key | Required |

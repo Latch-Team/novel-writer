@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 
-export const BASE_URL = process.env.API_URL || 'http://localhost:3000';
+export const BASE_URL = process.env.API_URL || 'http://localhost:3333';
 export const OUT_DIR = path.join(process.cwd(), 'out');
 
 export function ensureOutDir() {
