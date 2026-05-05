@@ -2,7 +2,7 @@
   "name": "novel-writer",
   "version": "1.0.0",
   "private": true,
-  "description": "Novel Writer — backend API and frontend UI for creating novels via LLM",
+  "description": "Novel Writer — backend API for creating novels via LLM",
   "scripts": {
     "dev:backend": "pnpm --filter @novel-writer/backend dev",
     "dev": "pnpm --filter @novel-writer/backend dev",

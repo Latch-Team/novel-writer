@@ -34,7 +34,7 @@ Respond with ONLY the JSON object, starting with { and ending with }`;
 }
 
 router.post('/create', async (req, res) => {
-  const { genre, title, model } = req.body;
+  const { genre, title } = req.body;
 
   if (!genre) {
     return res.status(400).json({ error: 'Genre is required' });
@@ -51,7 +51,7 @@ router.post('/create', async (req, res) => {
   try {
     const prompt = buildBookSettingsPrompt(genre, title);
     
-    for await (const chunk of llmQuery(prompt, { model })) {
+    for await (const chunk of llmQuery(prompt)) {
       res.write(`data: ${JSON.stringify({ chunk })}\n\n`);
     }
 

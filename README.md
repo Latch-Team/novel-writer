@@ -62,8 +62,7 @@ Content-Type: application/json
 
 {
   "genre": "gothic horror",
-  "title": "The House on Hollow Hill",
-  "model": "gpt-4o"          // optional
+  "title": "The House on Hollow Hill"
 }
 ```
 
@@ -88,8 +87,7 @@ Content-Type: application/json
   "blurb": "...",
   "themes": ["..."],
   "characters": [{ "name": "...", "description": "..." }],
-  "authorNotes": "optional guidance for the LLM",
-  "model": "gpt-4o"          // optional
+  "authorNotes": "optional guidance for the LLM"
 }
 ```
 
@@ -107,8 +105,7 @@ Content-Type: application/json
 {
   "synopsis": { ... },
   "chapterIndex": 0,
-  "authorNotes": "optional guidance for the LLM",
-  "model": "gpt-4o"          // optional
+  "authorNotes": "optional guidance for the LLM"
 }
 ```
 
@@ -130,8 +127,7 @@ Content-Type: application/json
   "chapters": {
     "0": { "content": "chapter text..." },
     "1": { "content": "chapter text..." }
-  },
-  "model": "gpt-4o"          // optional
+  }
 }
 ```
 

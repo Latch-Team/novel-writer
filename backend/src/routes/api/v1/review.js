@@ -25,7 +25,7 @@ Please provide your review:`;
 }
 
 router.post('/create', async (req, res) => {
-  const { prompt, synopsis, chapters, model } = req.body;
+  const { prompt, synopsis, chapters } = req.body;
 
   if (!synopsis) {
     return res.status(400).json({ error: 'Synopsis is required' });
@@ -46,7 +46,7 @@ router.post('/create', async (req, res) => {
       chapters,
     );
 
-    for await (const chunk of llmQuery(reviewPrompt, { model })) {
+    for await (const chunk of llmQuery(reviewPrompt)) {
       res.write(`data: ${JSON.stringify({ chunk })}\n\n`);
     }
 
